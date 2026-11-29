@@ -265,13 +265,36 @@ def _host(url):
 def extract_endpoints(text, host=""):
     """Return endpoints qualified with the serving host, e.g. 'app.pinterest.com/v3/pins'."""
     eps = set()
+    # Paths that start with '/' and match API_SEG (e.g., "/api/v1/...").
     for p in EP_PATH_RE.findall(text):
         p = p.rstrip("/").lower()
-        eps.add(host + p if host else p)  # relative path -> attach the host it was found on
+        if host:
+            # Ensure the path starts with '/' before concatenating with host.
+            path = p if p.startswith("/") else "/" + p
+            eps.add(host + path)
+        else:
+            # When no host is provided, store the path without a leading slash.
+            eps.add(p.lstrip("/"))
+    # Absolute URLs that already contain a host.
     for h, p in EP_ABS_RE.findall(text):
-        eps.add((h + p.rstrip("/")).lower())  # absolute URL already carries its own host
+        eps.add((h + p.rstrip("/")).lower())
+    # Capture relative script src attributes that do NOT start with '/' (e.g., "api/v1/script.js").
+    for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', text, re.I):
+        src = src.strip()
+        if src.startswith(("http://", "https://")):
+            continue  # Handled by EP_ABS_RE.
+        # Consider it an endpoint if it begins with a known API segment.
+        if re.match(r'^(?:' + API_SEG + r')', src, re.I):
+            src_norm = src.rstrip("/").lower()
+            if host:
+                path = src_norm if src_norm.startswith("/") else "/" + src_norm
+                eps.add(host + path)
+            else:
+                eps.add(src_norm.lstrip("/"))
+    # GraphQL operation names.
     for m in GQL_RE.findall(text):
         eps.add("gql:" + m)
+    # Feature flag identifiers.
     for m in FLAG_RE.findall(text):
         eps.add("flag:" + m.lower())
     return sorted(eps)[:400]

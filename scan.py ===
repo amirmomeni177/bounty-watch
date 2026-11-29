@@ -1,0 +1,21 @@
+def extract_endpoints(text, host=""):
+    """Return endpoints qualified with the serving host, e.g. 'app.pinterest.com/v3/pins'."""
+    eps = set()
+    # Paths that start with '/'
+    for p in EP_PATH_RE.findall(text):
+        p = p.rstrip("/").lower()
+        if host:
+            path = p if p.startswith("/") else "/" + p
+            eps.add(host + path)
+        else:
+            eps.add(p.lstrip("/"))
+    # Absolute URLs
+    for h, p in EP_ABS_RE.findall(text):
+        eps.add((h + p.rstrip("/")).lower())
+    # GraphQL operation names
+    for m in GQL_RE.findall(text):
+        eps.add("gql:" + m)
+    # Feature flag identifiers
+    for m in FLAG_RE.findall(text):
+        eps.add("flag:" + m.lower())
+    return sorted(eps)[:400]
