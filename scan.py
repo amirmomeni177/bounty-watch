@@ -50,10 +50,23 @@ def get(url, timeout=TIMEOUT, limit=None):
 # ---------- normalize ----------
 
 def asset(t):
-    for k in ("asset_identifier", "target", "endpoint", "uri", "name"):
-        if t.get(k):
-            return str(t[k]).strip()
-    return ""
+    """Return a normalized string representation of an asset identifier.
+
+    The upstream data sometimes provides assets as dictionaries (with keys like
+    ``asset_identifier`` or ``target``) and sometimes as plain strings. The original
+    implementation assumed a dict and would raise an ``AttributeError`` when a
+    string was encountered, breaking the whole scan. This function now safely
+    handles both cases and returns an empty string for ``None`` or empty values.
+    """
+    if isinstance(t, dict):
+        for k in ("asset_identifier", "target", "endpoint", "uri", "name"):
+            if t.get(k):
+                return str(t[k]).strip()
+        return ""
+    # Non‑dict values (e.g. plain strings) are treated as the asset itself.
+    if t is None:
+        return ""
+    return str(t).strip()
 
 
 def money(v):
