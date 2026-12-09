@@ -52,7 +52,11 @@ def get(url, timeout=TIMEOUT, limit=None):
 def asset(t):
     for k in ("asset_identifier", "target", "endpoint", "uri", "name"):
         if t.get(k):
-            return str(t[k]).strip()
+            val = str(t[k]).strip()
+            # If the value is purely a raw hexadecimal string of 32 or more characters (like a Bugcrowd redaction hash/mask), treat it as empty or invalid.
+            if re.fullmatch(r"[a-fA-F0-9]{32,}|[█]+", val):
+                return ""
+            return val
     return ""
 
 
