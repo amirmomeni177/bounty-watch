@@ -92,7 +92,7 @@ def normalize(tag, rows):
         k = f"{tag}:{k}"
         t = p.get("targets") or {}
         ins = sorted({asset(x) for x in t.get("in_scope") or []} - {""})
-        oos = sorted({asset(x) for x in t.get("out_of_scope") or []} - {""})
+        oos = sorted({asset(x) for x in t.get("out_of_scope") or [] if asset(x) != "SaaS Applications"} - {""})
         bounty = money(p.get("max_bounty")) or money(p.get("max_payout"))
         if tag == "h1":
             bounty = 1 if p.get("offers_bounties") else 0  # H1 data has no amounts
