@@ -163,7 +163,9 @@ def fetch_private(progs):
                     h = row.get("handle") or row.get("id")
                     comp = row.get("companyHandle", row.get("company", ""))
                     k = f"it:{comp}/{h}" if comp else f"it:{h}"
-                    if row.get("confidentialityLevel", row.get("maxConfidentialityLevel")) not in ("Public", 4) and k not in progs:
+                    if row.get("confidentialityLevel", row.get("maxConfidentialityLevel")) not in ("Public",):
+                        if h and k not in progs:
+                            progs[k] = _priv_it_scope(h, comp, hdr, row)
                         progs[k] = {"name": row.get("name", h), "url": row.get("webLinks", {}).get("detail", ""),
                                     "bounty": 0, "scope": [], "oos": [], "priv": True}
             print("[+] merged Intigriti private programs")
